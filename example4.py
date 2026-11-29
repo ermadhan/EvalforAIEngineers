@@ -48,7 +48,7 @@ messages = [
     {"role": "user", "content": f"Summarize this email:\n\n{email_text}"}
 ]
 
-resp = completion(model="gpt-4o", messages=messages, tools=tools)
+resp = completion(model="gpt-4o-mini", messages=messages, tools=tools)
 msg = resp["choices"][0]["message"]
 print(msg)
 
@@ -68,6 +68,6 @@ if "tool_calls" in msg:
             })
 
 # Continue the conversation until the model produces a final summary
-resp2 = completion(model="gpt-4o", messages=messages, tools=tools)
+resp2 = completion(model="gpt-4o-mini", messages=messages, tools=tools)
 #print(resp2)
 print(resp2["choices"][0]["message"]["content"])
