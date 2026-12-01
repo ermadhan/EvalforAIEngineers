@@ -1,5 +1,6 @@
 # Minimal sketch of an agent loop
 from litellm import completion
+import json
 import phonenumbers
 
 email_text = """Subject: Password Reset & Email Verification Request - Alice Johnson
@@ -43,8 +44,11 @@ tools = [
 messages = [
     {
         "role": "system",
-        "content": ("You are an agent that can retrieve past emails, "
-                    "call tools, and summarize.")
+        "content": (
+            "You summarize emails. If the email contains a phone number, "
+            "call normalize_phone with that number before you write the "
+            "summary, and include the E.164 result in the summary."
+        )
     },
     {
         "role": "user",
@@ -56,15 +60,23 @@ for step in range(10):  # cap the number of steps
     resp = completion(model="gpt-4o-mini", messages=messages, tools=tools)
     msg = resp["choices"][0]["message"]
 
-    # If the model requests a tool, run it and append the result
-    if "tool_calls" in msg:
+    # If the model requests a tool, run it and append the result.
+    # Message iterates as (key, value) pairs, so "tool_calls" in msg is always false.
+    tool_calls = msg.get("tool_calls")
+    if tool_calls:
         messages.append(msg)  # append the assistant turn with tool_calls
-        # (execute retrieval or tool functions here)
-        messages.append({
-            "role": "tool",
-            "tool_call_id": msg["tool_calls"][0]["id"],
-            "content": "Tool result goes here"
-        })
+        for call in tool_calls:
+            if call["function"]["name"] == "normalize_phone":
+                args = json.loads(call["function"]["arguments"])
+                result = normalize_phone(**args)
+            else:
+                result = f"Unknown tool: {call['function']['name']}"
+            messages.append({
+                "role": "tool",
+                "tool_call_id": call["id"],
+                "name": call["function"]["name"],
+                "content": json.dumps(result)
+            })
         continue
 
     # If the model produces a final answer, stop

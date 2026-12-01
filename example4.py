@@ -43,7 +43,11 @@ tools = [
 messages = [
     {
         "role": "system",
-        "content": "You summarize emails and may call tools when helpful."
+        "content": (
+            "You summarize emails. If the email contains a phone number, "
+            "call normalize_phone with that number before you write the "
+            "summary, and include the E.164 result in the summary."
+        )
     },
     {"role": "user", "content": f"Summarize this email:\n\n{email_text}"}
 ]
@@ -53,7 +57,7 @@ msg = resp["choices"][0]["message"]
 print(msg)
 
 # If the model calls the tool, run it and send back the result
-if "tool_calls" in msg:
+if msg.get("tool_calls"):
     # First, append the assistant's own message (which carries the tool_calls)
     messages.append(msg)
     for call in msg["tool_calls"]:
